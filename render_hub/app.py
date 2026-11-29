@@ -52,9 +52,10 @@ async def esp_upload_frame(request: Request):
 
 
 @app.post("/api/esp/button")
-async def esp_button_press(evt: ButtonEventIn):
+async def esp_button_press(request: Request):
     global _EVT_SEQ
-    btn = evt.button.strip().lower()
+    data = await request.json()
+    btn = str(data.get("button", "")).strip().lower()
     if btn not in ("reset", "switch_side"):
         return JSONResponse({"ok": False, "error": "unknown button"}, status_code=400)
     _EVT_SEQ += 1
@@ -121,14 +122,14 @@ async def pc_poll_events():
 
 
 @app.post("/api/pc/state")
-async def pc_post_state(data: PcStateIn):
+async def pc_post_state(data: Dict[str, Any]):
     HUB["pc_updated_at"] = time.time()
-    if data.board is not None:
-        HUB["board"] = data.board
-    HUB["turn"] = data.turn
-    HUB["my_turn"] = data.my_turn
-    HUB["best_move"] = data.best_move
-    HUB["status"] = data.status
+    if data.get("board") is not None:
+        HUB["board"] = data["board"]
+    HUB["turn"] = int(data.get("turn", 1))
+    HUB["my_turn"] = int(data.get("my_turn", 1))
+    HUB["best_move"] = data.get("best_move")
+    HUB["status"] = str(data.get("status", "OK"))
     return {"ok": True}
 
 
